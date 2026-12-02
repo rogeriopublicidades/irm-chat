@@ -360,7 +360,7 @@ fun SettingsScreen(
             IrcTerminalTextField(
                 value = serverInput,
                 onValueChange = { serverInput = it },
-                placeholder = "https://irm-chat-edge.workers.dev",
+                placeholder = "https://irm-chat-edge.irm-chat.workers.dev",
                 modifier = Modifier.testTag("settings_server_url_input"),
             )
             Spacer(modifier = Modifier.height(10.dp))

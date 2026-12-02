@@ -42,7 +42,7 @@ class NetworkClientProvider(
 
     fun buildWebSocketUrl(token: String): String {
         val httpBase = keyManager.getServerUrl().toHttpUrlOrNull()
-            ?: "https://irm-chat-edge.workers.dev".toHttpUrlOrNull()!!
+            ?: "https://irm-chat-edge.irm-chat.workers.dev".toHttpUrlOrNull()!!
         val wsScheme = if (httpBase.isHttps) "wss" else "ws"
         return httpBase.newBuilder()
             .scheme(wsScheme)

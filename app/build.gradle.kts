@@ -23,7 +23,7 @@ android {
     buildConfigField(
       "String",
       "DEFAULT_SERVER_URL",
-      "\"https://irm-chat-edge.workers.dev\"",
+      "\"https://irm-chat-edge.irm-chat.workers.dev\"",
     )
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
