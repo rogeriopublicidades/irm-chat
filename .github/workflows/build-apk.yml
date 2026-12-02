@@ -25,8 +25,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle
+      - name: Setup Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
 
       - name: Ensure env placeholder and debug keystore exist
         run: |
@@ -42,11 +44,14 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Grant execute permission for Gradle wrapper
-        run: chmod +x ./gradlew
-
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          if [ -f ./gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
 
       - name: Build Release APK (when signing secrets are configured)
         env:
@@ -57,7 +62,11 @@ jobs:
           if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             export KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
             echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
-            ./gradlew assembleRelease --no-daemon
+            if [ -f ./gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+              ./gradlew assembleRelease --no-daemon
+            else
+              gradle assembleRelease --no-daemon
+            fi
           else
             echo "Signing secrets not configured; skipping release APK."
           fi
