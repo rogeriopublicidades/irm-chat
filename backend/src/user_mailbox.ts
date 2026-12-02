@@ -3,11 +3,11 @@ import { verifyJwt } from './crypto';
 import { sendWakeUpPush } from './fcm';
 import { ClientWsFrame, Env, ServerWsFrame } from './types';
 
-interface QueuedFrameRow {
+type QueuedFrameRow = {
   id: string;
   payload: string;
   created_at: number;
-}
+};
 
 interface WsAttachment {
   userId: string | null;
