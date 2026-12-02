@@ -16,7 +16,7 @@ FCM_PROJECT_ID = ""
 [[d1_databases]]
 binding = "DB"
 database_name = "irm-chat-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "1002aca1-7b0b-4ae8-9d37-98e3d06d14ba"
 
 [[durable_objects.bindings]]
 name = "USER_MAILBOX"
