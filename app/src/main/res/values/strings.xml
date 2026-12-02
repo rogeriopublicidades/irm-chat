@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">IRM-Chat</string>
+    <string name="theme_terminal_dark">Terminal Dark</string>
+    <string name="theme_mirc_classic">Clássico Claro 90s</string>
+    <string name="theme_green_crt">Fósforo Verde (CRT)</string>
+    <string name="nav_contacts">Contatos</string>
+    <string name="nav_my_code">Meu Código</string>
+    <string name="nav_settings">Configurações</string>
+    <string name="status_online">ONLINE</string>
+    <string name="status_offline">OFFLINE</string>
+</resources>

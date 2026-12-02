@@ -1,0 +1,6 @@
+{
+  "name": "IRM-Chat",
+  "description": "Retro-styled 1-on-1 private text-only messenger with invite-only contacts, SQLCipher local encrypted storage, and Cloudflare Workers + Durable Objects ephemeral offline delivery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

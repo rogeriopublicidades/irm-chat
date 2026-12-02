@@ -1,0 +1,27 @@
+name = "irm-chat-edge"
+main = "src/index.ts"
+compatibility_date = "2025-03-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+EMAIL_PROVIDER = "resend" # "resend" or "mailchannels"
+EMAIL_FROM = "IRM-Chat <noreply@irmchat.example.com>"
+FCM_PROJECT_ID = ""
+
+# Secrets to configure via `wrangler secret put`:
+# - JWT_SECRET
+# - EMAIL_API_KEY
+# - FCM_SERVICE_ACCOUNT_JSON (optional, for background wake-up pushes)
+
+[[d1_databases]]
+binding = "DB"
+database_name = "irm-chat-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[durable_objects.bindings]]
+name = "USER_MAILBOX"
+class_name = "UserMailbox"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["UserMailbox"]
