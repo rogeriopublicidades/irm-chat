@@ -40,16 +40,32 @@ class NetworkClientProvider(
             .create(IrcApiService::class.java)
     }
 
-    fun buildWebSocketUrl(token: String): String {
-        val httpBase = keyManager.getServerUrl().toHttpUrlOrNull()
+    fun normalizeHttpBaseUrl(rawUrl: String): okhttp3.HttpUrl {
+        val cleaned = rawUrl.trim().trimEnd('/')
+        val normalized = when {
+            cleaned.startsWith("wss://", ignoreCase = true) -> "https://" + cleaned.substring(6)
+            cleaned.startsWith("ws://", ignoreCase = true) -> "http://" + cleaned.substring(5)
+            else -> cleaned
+        }
+        return normalized.toHttpUrlOrNull()
             ?: "https://irm-chat-edge.irm-chat.workers.dev".toHttpUrlOrNull()!!
-        val wsScheme = if (httpBase.isHttps) "wss" else "ws"
+    }
+
+    fun buildWebSocketHttpUrl(token: String): okhttp3.HttpUrl {
+        val httpBase = normalizeHttpBaseUrl(keyManager.getServerUrl())
         return httpBase.newBuilder()
-            .scheme(wsScheme)
             .addPathSegment("ws")
             .addQueryParameter("token", token)
             .build()
-            .toString()
+    }
+
+    fun buildWebSocketUrl(token: String): String {
+        val httpUrl = buildWebSocketHttpUrl(token).toString()
+        return when {
+            httpUrl.startsWith("https://") -> "wss://" + httpUrl.substring(8)
+            httpUrl.startsWith("http://") -> "ws://" + httpUrl.substring(7)
+            else -> httpUrl
+        }
     }
 
     fun extractErrorMessage(throwable: Throwable): String {
@@ -73,7 +89,7 @@ class NetworkClientProvider(
     ) : Interceptor {
         override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
             val original = chain.request()
-            val targetBase = keyManager.getServerUrl().toHttpUrlOrNull()
+            val targetBase = normalizeBaseOrNull(keyManager.getServerUrl())
                 ?: return chain.proceed(original)
 
             val newUrl = original.url.newBuilder()
@@ -84,6 +100,16 @@ class NetworkClientProvider(
 
             val updated = original.newBuilder().url(newUrl).build()
             return chain.proceed(updated)
+        }
+
+        private fun normalizeBaseOrNull(rawUrl: String): okhttp3.HttpUrl? {
+            val cleaned = rawUrl.trim().trimEnd('/')
+            val normalized = when {
+                cleaned.startsWith("wss://", ignoreCase = true) -> "https://" + cleaned.substring(6)
+                cleaned.startsWith("ws://", ignoreCase = true) -> "http://" + cleaned.substring(5)
+                else -> cleaned
+            }
+            return normalized.toHttpUrlOrNull()
         }
     }
 

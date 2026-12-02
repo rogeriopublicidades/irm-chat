@@ -70,11 +70,16 @@ class OkHttpChatTransport(
         reconnectJob?.cancel()
         _connectionStatus.value = ConnectionStatus.CONNECTING
 
-        val wsUrl = networkProvider.buildWebSocketUrl(token)
-        val request = Request.Builder()
-            .url(wsUrl)
-            .header("Authorization", "Bearer $token")
-            .build()
+        val request = runCatching {
+            val wsHttpUrl = networkProvider.buildWebSocketHttpUrl(token)
+            Request.Builder()
+                .url(wsHttpUrl)
+                .header("Authorization", "Bearer $token")
+                .build()
+        }.getOrElse {
+            onSocketLost()
+            return
+        }
 
         webSocket = networkProvider.okHttpClient.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {

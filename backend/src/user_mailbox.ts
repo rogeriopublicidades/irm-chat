@@ -134,6 +134,10 @@ export class UserMailbox extends DurableObject<Env> {
         ws.close(4001, 'Unauthorized');
         return;
       }
+      if (attachment.authenticated && attachment.userId === payload.sub) {
+        this.sendJson(ws, { type: 'auth_ok', user_id: payload.sub, nick: payload.nick });
+        return;
+      }
       const nextAttachment: WsAttachment = {
         userId: payload.sub,
         nick: payload.nick,

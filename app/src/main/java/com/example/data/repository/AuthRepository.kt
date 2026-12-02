@@ -26,6 +26,7 @@ interface AuthRepository {
     fun hasActiveToken(): Boolean
     fun getServerUrl(): String
     fun updateServerUrl(url: String)
+    fun ensureSocketConnected()
     suspend fun validateSavedToken(): Result<SessionUser>
     suspend fun login(identifier: String, password: String): Result<SessionUser>
     suspend fun register(nick: String, email: String, password: String): Result<SessionUser>
@@ -64,6 +65,18 @@ class DefaultAuthRepository(
 
     override fun updateServerUrl(url: String) {
         keyManager.setServerUrl(url)
+        val token = keyManager.getToken()
+        if (!token.isNullOrBlank()) {
+            chatTransport.disconnect()
+            chatTransport.connect(token)
+        }
+    }
+
+    override fun ensureSocketConnected() {
+        val token = keyManager.getToken()
+        if (!token.isNullOrBlank()) {
+            chatTransport.connect(token)
+        }
     }
 
     override suspend fun validateSavedToken(): Result<SessionUser> = withContext(Dispatchers.IO) {

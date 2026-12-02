@@ -350,7 +350,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateServerUrl(newUrl: String) {
-        val cleaned = newUrl.trim().trimEnd('/')
+        val raw = newUrl.trim().trimEnd('/')
+        val cleaned = when {
+            raw.startsWith("wss://", ignoreCase = true) -> "https://" + raw.substring(6)
+            raw.startsWith("ws://", ignoreCase = true) -> "http://" + raw.substring(5)
+            else -> raw
+        }
         if (!cleaned.startsWith("http://") && !cleaned.startsWith("https://")) {
             _settingsFeedback.value = "*** URL inválida (use https://... ou http://...)"
             return
@@ -358,6 +363,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         authRepo.updateServerUrl(cleaned)
         _serverUrl.value = cleaned
         _settingsFeedback.value = "*** Servidor atualizado para $cleaned"
+    }
+
+    fun ensureSocketConnected() {
+        authRepo.ensureSocketConnected()
     }
 
     suspend fun generateEncryptedBackup(password: String): Result<String> {
