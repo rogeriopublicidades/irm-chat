@@ -41,8 +41,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.data.local.entity.ContactEntity
@@ -266,10 +269,25 @@ private fun ApprovedContactRow(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "@${contact.nick}",
+                text = buildAnnotatedString {
+                    withStyle(
+                        SpanStyle(
+                            color = if (contact.online) irc.textPrimary else irc.textSecondary,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    ) {
+                        append("@${contact.nick}")
+                    }
+                    withStyle(
+                        SpanStyle(
+                            color = if (contact.online) irc.onlineSuccess else irc.textSecondary,
+                            fontWeight = if (contact.online) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    ) {
+                        append(if (contact.online) " - online" else " - offline")
+                    }
+                },
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (contact.online) irc.textPrimary else irc.textSecondary,
-                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),

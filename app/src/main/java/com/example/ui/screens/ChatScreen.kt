@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -113,8 +115,21 @@ fun ChatScreen(
         }
     }
 
-    LaunchedEffect(messages.size) {
+    val latestMsgId = messages.lastOrNull()?.msgId
+    val density = LocalDensity.current
+    val imeBottomPx = WindowInsets.ime.getBottom(density)
+
+    LaunchedEffect(messages.size, latestMsgId) {
         onMarkRead()
+        if (messages.isNotEmpty() || isPeerTyping) {
+            listState.animateScrollToItem(0)
+        }
+    }
+
+    LaunchedEffect(isPeerTyping, imeBottomPx, inputText.isNotEmpty()) {
+        if ((isPeerTyping || imeBottomPx > 0 || inputText.isNotEmpty()) && listState.firstVisibleItemIndex <= 4) {
+            listState.animateScrollToItem(0)
+        }
     }
 
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -489,17 +504,19 @@ private fun IrcMessageLogLine(
     }
 
     val displayNick = if (message.isOutgoing) "voce" else peerNick
-    val nickColor = if (message.isOutgoing) irc.nickSelf else irc.nickPeer
+    val nickColor = if (message.isOutgoing) irc.nickSelf else irc.peerMessageNick
+    val bodyColor = if (message.isOutgoing) irc.selfMessageText else irc.peerMessageText
+    val selfFontWeight = if (message.isOutgoing && irc.boldSelfMessage) FontWeight.Bold else FontWeight.Normal
 
     Text(
         text = buildAnnotatedString {
-            withStyle(SpanStyle(color = irc.textSecondary)) {
+            withStyle(SpanStyle(color = irc.textSecondary, fontWeight = selfFontWeight)) {
                 append("[$ts] ")
             }
             withStyle(SpanStyle(color = nickColor, fontWeight = FontWeight.Bold)) {
                 append("<$displayNick> ")
             }
-            withStyle(SpanStyle(color = irc.textPrimary)) {
+            withStyle(SpanStyle(color = bodyColor, fontWeight = selfFontWeight)) {
                 append(message.text)
             }
             if (tickSymbol.isNotEmpty()) {
