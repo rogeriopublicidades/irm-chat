@@ -68,6 +68,8 @@ class IrcMessagingService : FirebaseMessagingService() {
             context: Context,
             soundEnabled: Boolean = true,
             soundPreset: RetroSoundPreset = RetroSoundPreset.BEEP_90S,
+            senderNick: String? = null,
+            customText: String? = null,
         ) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val granted = ContextCompat.checkSelfPermission(
@@ -112,11 +114,18 @@ class IrcMessagingService : FirebaseMessagingService() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
+            val contentText = when {
+                !customText.isNullOrBlank() -> customText
+                !senderNick.isNullOrBlank() -> "*** Nova mensagem privada de @$senderNick"
+                else -> "*** Nova mensagem privada aguardando leitura"
+            }
+
             val notification = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
                 .setContentTitle("IRM-Chat")
-                .setContentText("*** Nova mensagem privada aguardando leitura")
+                .setContentText(contentText)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)
                 .build()
@@ -135,7 +144,7 @@ class WakeUpSyncWorker(
         val app = applicationContext as? IrcChatApplication ?: return Result.failure()
         val token = app.container.keyManager.getToken() ?: return Result.success()
         app.container.chatTransport.connect(token)
-        delay(3_500L)
+        delay(4_000L)
         app.container.chatRepository.flushOutbox()
         return Result.success()
     }

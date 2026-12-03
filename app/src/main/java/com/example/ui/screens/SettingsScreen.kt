@@ -51,7 +51,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     uiSettings: IrcUiSettings,
-    serverUrl: String,
     feedbackMessage: String?,
     onSelectTheme: (IrcThemeOption) -> Unit,
     onSelectFontScale: (IrcFontScale) -> Unit,
@@ -59,7 +58,6 @@ fun SettingsScreen(
     onToggleSoundEnabled: (Boolean) -> Unit,
     onSelectSoundPreset: (RetroSoundPreset) -> Unit,
     onPreviewSoundPreset: (RetroSoundPreset) -> Unit,
-    onUpdateServerUrl: (String) -> Unit,
     onExportAllBackup: suspend (String) -> Result<String>,
     onImportAllBackup: (encryptedJson: String, password: String) -> Unit,
     onNotifyFeedback: (String) -> Unit,
@@ -70,7 +68,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var serverInput by remember(serverUrl) { mutableStateOf(serverUrl) }
     var dialogMode by remember { mutableStateOf<String?>(null) } // "export" | "import"
     var backupPassword by remember { mutableStateOf("") }
     var pendingExportJson by remember { mutableStateOf<String?>(null) }
@@ -123,6 +120,12 @@ fun SettingsScreen(
             style = MaterialTheme.typography.titleMedium,
             color = irc.nickSelf,
             fontWeight = FontWeight.Bold,
+        )
+
+        Text(
+            text = "*** Servidor atualizado",
+            style = MaterialTheme.typography.bodySmall,
+            color = irc.onlineSuccess,
         )
 
         if (!feedbackMessage.isNullOrBlank()) {
@@ -353,24 +356,6 @@ fun SettingsScreen(
                         .testTag("settings_import_backup_button"),
                 )
             }
-        }
-
-        // Server Portability Config
-        TuiFieldsetBox(title = "GATEWAY SERVIDOR (CLOUDFLARE / VPS)", borderColor = irc.border) {
-            IrcTerminalTextField(
-                value = serverInput,
-                onValueChange = { serverInput = it },
-                placeholder = "https://irm-chat-edge.irm-chat.workers.dev",
-                modifier = Modifier.testTag("settings_server_url_input"),
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            IrcOutlinedButton(
-                text = "[ ATUALIZAR URL DO SERVIDOR ]",
-                onClick = { onUpdateServerUrl(serverInput) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("settings_save_server_button"),
-            )
         }
 
         IrcSolidButton(

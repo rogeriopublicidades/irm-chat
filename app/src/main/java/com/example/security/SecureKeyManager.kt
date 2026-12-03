@@ -75,9 +75,7 @@ class SecureKeyManager(context: Context) {
     fun getUserEmail(): String? = prefs.getString(KEY_USER_EMAIL, null)
     fun getInviteCode(): String? = prefs.getString(KEY_INVITE_CODE, null)
 
-    fun getServerUrl(): String =
-        prefs.getString(KEY_SERVER_URL, null)?.takeIf { it.isNotBlank() }
-            ?: BuildConfig.DEFAULT_SERVER_URL
+    fun getServerUrl(): String = BuildConfig.DEFAULT_SERVER_URL
 
     fun setServerUrl(url: String) {
         val normalized = url.trim().trimEnd('/')

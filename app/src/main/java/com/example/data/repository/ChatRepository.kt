@@ -1,6 +1,13 @@
 package com.example.data.repository
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import com.example.audio.RetroSoundPlayer
+import com.example.data.local.PreferencesDataStore
+import com.example.data.local.RetroSoundPreset
 import com.example.data.local.dao.ContactDao
 import com.example.data.local.dao.MessageDao
 import com.example.data.local.dao.OutboxDao
@@ -13,6 +20,7 @@ import com.example.data.remote.dto.InviteRequestBody
 import com.example.data.remote.ws.ChatTransport
 import com.example.data.remote.ws.ConnectionStatus
 import com.example.data.remote.ws.TransportEvent
+import com.example.push.IrcMessagingService
 import com.example.security.BackupContactDto
 import com.example.security.BackupCrypto
 import com.example.security.BackupMessageDto
@@ -25,6 +33,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -32,6 +41,7 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 class ChatRepository(
+    private val appContext: Context,
     private val api: IrcApiService,
     private val networkProvider: NetworkClientProvider,
     private val contactDao: ContactDao,
@@ -40,6 +50,8 @@ class ChatRepository(
     private val keyManager: SecureKeyManager,
     private val transport: ChatTransport,
     private val soundPlayer: RetroSoundPlayer,
+    private val preferences: PreferencesDataStore,
+    private val isAppInForeground: () -> Boolean,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val outboxMutex = Mutex()
@@ -402,7 +414,8 @@ class ChatRepository(
         val peerId = event.fromUserId
         val contact = contactDao.getContactById(peerId)
         val senderNick = event.fromNick ?: contact?.nick ?: peerId
-        val isActiveChat = activeChatPeerId == peerId
+        val inForeground = isAppInForeground()
+        val isActiveChat = inForeground && activeChatPeerId == peerId
         val now = System.currentTimeMillis() / 1000L
 
         val message = MessageEntity(
@@ -425,12 +438,17 @@ class ChatRepository(
         }
 
         if (insertedId != -1L) {
-            soundPlayer.playIncomingMessage()
             val preview = if (event.kind == "action") "* $senderNick ${event.text}" else event.text
             if (isActiveChat) {
                 contactDao.updateLastMessagePreview(peerId, preview, event.sentAt)
             } else {
                 contactDao.recordIncomingMessage(peerId, preview, event.sentAt)
+            }
+
+            if (inForeground) {
+                soundPlayer.playIncomingMessage()
+            } else {
+                notifyBackgroundAlert(senderNick = senderNick, customText = null)
             }
         }
 
@@ -438,6 +456,30 @@ class ChatRepository(
         val updatedTyping = _typingPeers.value.toMutableMap()
         updatedTyping[peerId] = false
         _typingPeers.value = updatedTyping
+    }
+
+    private suspend fun notifyBackgroundAlert(senderNick: String?, customText: String?) {
+        val settings = runCatching { preferences.settingsFlow.first() }.getOrNull()
+        val soundEnabled = settings?.soundEnabled ?: true
+        val soundPreset = settings?.soundPreset ?: RetroSoundPreset.BEEP_90S
+
+        val canPostNotification = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                appContext,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+
+        if (canPostNotification) {
+            IrcMessagingService.showPrivacySafeNotification(
+                context = appContext,
+                soundEnabled = soundEnabled,
+                soundPreset = soundPreset,
+                senderNick = senderNick,
+                customText = customText,
+            )
+        } else {
+            soundPlayer.playIncomingMessage()
+        }
     }
 
     private suspend fun handleMessageAck(event: TransportEvent.MessageAck) {
@@ -463,7 +505,14 @@ class ChatRepository(
                         lastSeen = event.contact.lastSeen,
                     )
                 )
-                soundPlayer.playContactRequest()
+                if (isAppInForeground()) {
+                    soundPlayer.playContactRequest()
+                } else {
+                    notifyBackgroundAlert(
+                        senderNick = null,
+                        customText = "*** Nova solicitação de contato de @${event.contact.nick}",
+                    )
+                }
             }
             "accepted" -> {
                 contactDao.upsert(

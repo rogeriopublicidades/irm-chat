@@ -10,6 +10,7 @@ import com.example.data.local.IrcUiSettings
 import com.example.data.local.RetroSoundPreset
 import com.example.data.local.entity.ContactEntity
 import com.example.data.remote.ws.ConnectionStatus
+import com.example.push.IrcBackgroundService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -86,9 +87,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _currentNick = MutableStateFlow(authRepo.getCachedSession()?.nick ?: "usuario")
     val currentNick: StateFlow<String> = _currentNick.asStateFlow()
 
-    private val _serverUrl = MutableStateFlow(authRepo.getServerUrl())
-    val serverUrl: StateFlow<String> = _serverUrl.asStateFlow()
-
     private val _settingsFeedback = MutableStateFlow<String?>(null)
     val settingsFeedback: StateFlow<String?> = _settingsFeedback.asStateFlow()
 
@@ -125,8 +123,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _currentNick.value = session.nick
                 _inviteState.update { it.copy(myCode = session.inviteCode ?: it.myCode) }
                 append("*** Autenticado como @${session.nick}")
-                append("*** Conectando ao gateway WebSocket...")
+                append("*** Conectando ao servidor...")
                 chatRepo.syncContactsAndInvite()
+                IrcBackgroundService.start(getApplication())
                 delay(220)
                 _bootState.update { it.copy(destination = AuthDestination.Home) }
             }.onFailure { err ->
@@ -153,6 +152,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _currentNick.value = session.nick
                     _inviteState.update { it.copy(myCode = session.inviteCode ?: "---") }
                     chatRepo.syncContactsAndInvite()
+                    IrcBackgroundService.start(getApplication())
                     _authState.update { it.copy(isLoading = false) }
                     onSuccess()
                 }
@@ -189,6 +189,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 .onSuccess { session ->
                     _currentNick.value = session.nick
                     _inviteState.update { it.copy(myCode = session.inviteCode ?: "---") }
+                    IrcBackgroundService.start(getApplication())
                     _authState.update { it.copy(isLoading = false) }
                     onSuccess()
                 }
@@ -349,24 +350,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         soundPlayer.previewPreset(preset)
     }
 
-    fun updateServerUrl(newUrl: String) {
-        val raw = newUrl.trim().trimEnd('/')
-        val cleaned = when {
-            raw.startsWith("wss://", ignoreCase = true) -> "https://" + raw.substring(6)
-            raw.startsWith("ws://", ignoreCase = true) -> "http://" + raw.substring(5)
-            else -> raw
-        }
-        if (!cleaned.startsWith("http://") && !cleaned.startsWith("https://")) {
-            _settingsFeedback.value = "*** URL inválida (use https://... ou http://...)"
-            return
-        }
-        authRepo.updateServerUrl(cleaned)
-        _serverUrl.value = cleaned
-        _settingsFeedback.value = "*** Servidor atualizado para $cleaned"
-    }
-
     fun ensureSocketConnected() {
         authRepo.ensureSocketConnected()
+        if (authRepo.hasActiveToken()) {
+            IrcBackgroundService.start(getApplication())
+        }
     }
 
     suspend fun generateEncryptedBackup(password: String): Result<String> {
@@ -399,6 +387,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun logout(onLoggedOut: () -> Unit) {
         viewModelScope.launch {
+            IrcBackgroundService.stop(getApplication())
             authRepo.logout(clearLocalDatabase = false)
             _bootState.update { it.copy(destination = AuthDestination.Login) }
             onLoggedOut()

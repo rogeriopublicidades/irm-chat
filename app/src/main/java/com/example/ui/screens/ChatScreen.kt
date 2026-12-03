@@ -117,6 +117,19 @@ fun ChatScreen(
         onMarkRead()
     }
 
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                onMarkRead()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     val peerNick = contact?.nick ?: peerFallbackNick
     val isOnline = contact?.online == true
     val statusText = if (isOnline) "online" else TimeFormatters.formatLastSeen(contact?.lastSeen ?: 0L)

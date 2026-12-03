@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +36,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.example.ui.components.IrcOutlinedButton
 import com.example.ui.components.IrcSolidButton
 import com.example.ui.components.IrcTerminalTextField
 import com.example.ui.components.TuiFieldsetBox
@@ -47,17 +45,13 @@ import com.example.ui.viewmodel.AuthUiState
 @Composable
 fun LoginScreen(
     authState: AuthUiState,
-    currentServerUrl: String,
     onLogin: (String, String) -> Unit,
-    onUpdateServerUrl: (String) -> Unit,
     onNavigateToRegister: () -> Unit,
     onNavigateToRecover: () -> Unit,
 ) {
     val irc = LocalIrcColors.current
     var identifier by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var showServerConfig by remember { mutableStateOf(false) }
-    var serverInput by remember(currentServerUrl) { mutableStateOf(currentServerUrl) }
 
     Box(
         contentAlignment = Alignment.Center,
@@ -200,43 +194,6 @@ fun LoginScreen(
                         style = MaterialTheme.typography.bodyLarge,
                         color = irc.nickPeer,
                         fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-
-            HorizontalDivider(thickness = 1.dp, color = irc.border)
-
-            Box(
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 48.dp)
-                    .clickable { showServerConfig = !showServerConfig }
-                    .testTag("toggle_server_config_button"),
-            ) {
-                Text(
-                    text = if (showServerConfig) "[-] Ocultar Gateway URL" else "[+] Configurar Gateway (Cloudflare / VPS)",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = irc.textSecondary,
-                )
-            }
-
-            if (showServerConfig) {
-                TuiFieldsetBox(title = "ENDPOINT DO SERVIDOR", borderColor = irc.border) {
-                    IrcTerminalTextField(
-                        value = serverInput,
-                        onValueChange = { serverInput = it },
-                        placeholder = "https://seu-worker.workers.dev",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        modifier = Modifier.testTag("login_server_url_input"),
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    IrcOutlinedButton(
-                        text = "[ SALVAR ENDPOINT ]",
-                        onClick = { onUpdateServerUrl(serverInput) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("login_save_server_button"),
                     )
                 }
             }

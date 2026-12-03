@@ -81,7 +81,6 @@ fun IrcNavGraph(
     val connectionStatus by mainViewModel.connectionStatus.collectAsStateWithLifecycle()
     val currentNick by mainViewModel.currentNick.collectAsStateWithLifecycle()
     val uiSettings by mainViewModel.uiSettings.collectAsStateWithLifecycle()
-    val serverUrl by mainViewModel.serverUrl.collectAsStateWithLifecycle()
     val settingsFeedback by mainViewModel.settingsFeedback.collectAsStateWithLifecycle()
 
     NavHost(
@@ -107,7 +106,6 @@ fun IrcNavGraph(
         composable<LoginRoute> {
             LoginScreen(
                 authState = authState,
-                currentServerUrl = serverUrl,
                 onLogin = { identifier, password ->
                     mainViewModel.login(identifier, password) {
                         navController.navigate(HomeRoute) {
@@ -115,7 +113,6 @@ fun IrcNavGraph(
                         }
                     }
                 },
-                onUpdateServerUrl = { url -> mainViewModel.updateServerUrl(url) },
                 onNavigateToRegister = {
                     mainViewModel.clearAuthFeedback()
                     navController.navigate(RegisterRoute)
@@ -240,7 +237,6 @@ fun IrcNavGraph(
                                     HomeTab.SETTINGS -> {
                                         SettingsScreen(
                                             uiSettings = uiSettings,
-                                            serverUrl = serverUrl,
                                             feedbackMessage = settingsFeedback,
                                             onSelectTheme = { mainViewModel.setTheme(it) },
                                             onSelectFontScale = { mainViewModel.setFontScale(it) },
@@ -248,7 +244,6 @@ fun IrcNavGraph(
                                             onToggleSoundEnabled = { mainViewModel.setSoundEnabled(it) },
                                             onSelectSoundPreset = { mainViewModel.setSoundPreset(it) },
                                             onPreviewSoundPreset = { mainViewModel.previewSoundPreset(it) },
-                                            onUpdateServerUrl = { mainViewModel.updateServerUrl(it) },
                                             onExportAllBackup = { pwd -> mainViewModel.generateEncryptedBackup(pwd) },
                                             onImportAllBackup = { json, pwd ->
                                                 mainViewModel.restoreEncryptedBackup(json, pwd)

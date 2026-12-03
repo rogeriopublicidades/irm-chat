@@ -5,6 +5,11 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.data.local.entity.ContactEntity
+import com.example.push.IrcBackgroundService
 import com.example.ui.components.IrcOutlinedButton
 import com.example.ui.theme.LocalIrcColors
 import com.example.ui.util.TimeFormatters
@@ -72,6 +78,9 @@ fun ContactsScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         notificationsGranted = granted
+        if (granted) {
+            IrcBackgroundService.start(context)
+        }
     }
 
     LazyColumn(
@@ -203,6 +212,27 @@ private fun ApprovedContactRow(
     onClick: () -> Unit,
 ) {
     val irc = LocalIrcColors.current
+    val hasUnread = contact.unreadCount > 0
+    val dotAlpha = if (hasUnread) {
+        val transition = rememberInfiniteTransition(label = "unread_dot_blink_${contact.userId}")
+        val animated by transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.12f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 420),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "unread_dot_alpha_${contact.userId}",
+        )
+        animated
+    } else {
+        1f
+    }
+    val dotColor = when {
+        contact.online -> irc.onlineSuccess.copy(alpha = dotAlpha)
+        hasUnread -> irc.onlineSuccess.copy(alpha = dotAlpha)
+        else -> irc.textSecondary
+    }
     val timeText = when {
         contact.lastMessageAt > 0L -> TimeFormatters.formatContactListTime(contact.lastMessageAt)
         contact.lastSeen > 0L -> TimeFormatters.formatContactListTime(contact.lastSeen)
@@ -217,7 +247,7 @@ private fun ApprovedContactRow(
             .background(irc.surface, RoundedCornerShape(2.dp))
             .border(
                 width = 1.dp,
-                color = if (contact.online) irc.nickSelf else irc.border,
+                color = if (hasUnread) irc.onlineSuccess else if (contact.online) irc.nickSelf else irc.border,
                 shape = RoundedCornerShape(2.dp),
             )
             .clickable { onClick() }
@@ -229,9 +259,9 @@ private fun ApprovedContactRow(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                text = if (contact.online) "[●]" else "[○]",
+                text = if (contact.online || hasUnread) "[●]" else "[○]",
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (contact.online) irc.onlineSuccess else irc.textSecondary,
+                color = dotColor,
                 fontWeight = FontWeight.Bold,
             )
             Spacer(modifier = Modifier.width(8.dp))
