@@ -38,6 +38,7 @@ import com.example.ui.screens.BootSplashScreen
 import com.example.ui.screens.ChatScreen
 import com.example.ui.screens.ContactsScreen
 import com.example.ui.screens.InviteCodeScreen
+import com.example.ui.screens.LoginLoadingScreen
 import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.RecoverPasswordScreen
 import com.example.ui.screens.RegisterScreen
@@ -52,6 +53,11 @@ object BootRoute
 
 @Serializable
 object LoginRoute
+
+@Serializable
+data class LoginLoadingRoute(
+    val nick: String,
+)
 
 @Serializable
 object RegisterRoute
@@ -108,7 +114,8 @@ fun IrcNavGraph(
                 authState = authState,
                 onLogin = { identifier, password ->
                     mainViewModel.login(identifier, password) {
-                        navController.navigate(HomeRoute) {
+                        val loggedNick = mainViewModel.currentNick.value
+                        navController.navigate(LoginLoadingRoute(nick = loggedNick)) {
                             popUpTo<LoginRoute> { inclusive = true }
                         }
                     }
@@ -121,6 +128,18 @@ fun IrcNavGraph(
                     mainViewModel.clearAuthFeedback()
                     mainViewModel.resetRecoverWizard()
                     navController.navigate(RecoverRoute)
+                },
+            )
+        }
+
+        composable<LoginLoadingRoute> { backStackEntry ->
+            val route: LoginLoadingRoute = backStackEntry.toRoute()
+            LoginLoadingScreen(
+                nick = route.nick,
+                onFinished = {
+                    navController.navigate(HomeRoute) {
+                        popUpTo<LoginLoadingRoute> { inclusive = true }
+                    }
                 },
             )
         }
