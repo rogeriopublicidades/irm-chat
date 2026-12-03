@@ -506,17 +506,22 @@ private fun IrcMessageLogLine(
     val displayNick = if (message.isOutgoing) "voce" else peerNick
     val nickColor = if (message.isOutgoing) irc.nickSelf else irc.peerMessageNick
     val bodyColor = if (message.isOutgoing) irc.selfMessageText else irc.peerMessageText
-    val selfFontWeight = if (message.isOutgoing && irc.boldSelfMessage) FontWeight.Bold else FontWeight.Normal
+    val isBoldLine = (message.isOutgoing && irc.boldSelfMessage) || (!message.isOutgoing && irc.boldPeerMessage)
+    val bodyWeight = if (isBoldLine) FontWeight.Bold else FontWeight.Normal
+    val nickWeight = when {
+        irc.boldPeerMessage && message.isOutgoing -> FontWeight.Normal
+        else -> FontWeight.Bold
+    }
 
     Text(
         text = buildAnnotatedString {
-            withStyle(SpanStyle(color = irc.textSecondary, fontWeight = selfFontWeight)) {
+            withStyle(SpanStyle(color = irc.textSecondary, fontWeight = bodyWeight)) {
                 append("[$ts] ")
             }
-            withStyle(SpanStyle(color = nickColor, fontWeight = FontWeight.Bold)) {
+            withStyle(SpanStyle(color = nickColor, fontWeight = nickWeight)) {
                 append("<$displayNick> ")
             }
-            withStyle(SpanStyle(color = bodyColor, fontWeight = selfFontWeight)) {
+            withStyle(SpanStyle(color = bodyColor, fontWeight = bodyWeight)) {
                 append(message.text)
             }
             if (tickSymbol.isNotEmpty()) {

@@ -10,8 +10,6 @@ import com.example.R
 
 val JetBrainsMonoFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Normal),
-    Font(R.font.jetbrains_mono, FontWeight.Medium),
-    Font(R.font.jetbrains_mono, FontWeight.Bold),
 )
 
 fun buildIrcTypography(scale: Float = 1.0f): Typography = Typography(
